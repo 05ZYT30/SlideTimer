@@ -11,8 +11,8 @@ using System.Security;
 
 [assembly: AssemblyTitle("SlideTimer")]
 [assembly: AssemblyDescription("PowerPoint section countdown")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
+[assembly: AssemblyFileVersion("1.1.1.0")]
 [assembly: ComVisible(false)]
 
 namespace SlideTimer {
@@ -113,7 +113,7 @@ namespace SlideTimer {
             return "<customUI xmlns='http://schemas.microsoft.com/office/2009/07/customui'><ribbon><tabs>"+
                 "<tab id='SlideTimerTab' label='"+Xml(L("放映计时","SlideTimer"))+"'>"+
                 "<group id='SlideTimerGroup' label='"+Xml(L("分组倒计时","Section countdown"))+"'>"+
-                "<button id='SlideTimerConfigure' label='"+Xml(L("计时设置","Timer settings"))+"' size='large' imageMso='OptionsDialog' onAction='Configure'/>"+
+                "<button id='SlideTimerConfigure' label='"+Xml(L("计时设置","Timer settings"))+"' size='large' getImage='TimerImage' onAction='Configure'/>"+
                 "<button id='SlideTimerRun' label='"+Xml(L("开始放映","Start slide show"))+"' size='large' imageMso='SlideShowFromBeginning' onAction='StartShow'/>"+
                 "<button id='SlideTimerClear' label='"+Xml(L("清空分组","Clear groups"))+"' imageMso='Delete' onAction='Clear'/>"+
                 "<button id='SlideTimerAbout' label='"+Xml(L("帮助","Help"))+"' imageMso='Help' onAction='About'/>"+
@@ -126,6 +126,22 @@ namespace SlideTimer {
         private void EnsureNotShowing() {
             if((int)app.SlideShowWindows.Count!=0) throw new InvalidOperationException(L("请先退出当前放映，再修改设置。","Exit the slide show before editing settings."));
         }
+        private sealed class ClockPicture : AxHost {
+            private ClockPicture() : base("") {}
+            internal static object CreateClock() {
+                using(var bitmap=new Bitmap(32,32))
+                using(var g=Graphics.FromImage(bitmap))
+                using(var pen=new Pen(Color.White,2.5f)) {
+                    g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                    g.FillEllipse(Brushes.RoyalBlue,1,1,30,30);
+                    g.DrawEllipse(Pens.White,5,5,22,22);
+                    pen.StartCap=pen.EndCap=System.Drawing.Drawing2D.LineCap.Round;
+                    g.DrawLines(pen,new Point[]{new Point(16,9),new Point(16,16),new Point(22,19)});
+                    return GetIPictureDispFromPicture(bitmap);
+                }
+            }
+        }
+        public object TimerImage(object control) { return ClockPicture.CreateClock(); }
         public void Configure(object control) {
             try {
                 EnsureNotShowing();
@@ -159,7 +175,7 @@ namespace SlideTimer {
             } catch(Exception ex) { ShowError("Clear",ex); }
         }
         public void About(object control) {
-            MessageBox.Show(L("SlideTimer 1.1.0 (测试版)\n\n配置页码范围和限时，保存 PPT 后直接按 F5。\n同组翻页不断表，离组再返回重新计时。\n倒计时浮层仅显示在放映输出的右上角。\n支持一场同时放映；不改变幻灯片内容。\n问题日志：", "SlideTimer 1.1.0 (beta)\n\nConfigure ranges and durations, save the presentation, then press F5.\nTime continues within a group; leaving and re-entering restarts it.\nThe timer overlays the audience slide show only.\nOne simultaneous slide show is supported; no slide content is modified.\nLog folder: ")+Log.DirectoryPath,"SlideTimer");
+            MessageBox.Show(L("SlideTimer 1.1.1 (测试版)\n\n配置页码范围和限时，保存 PPT 后直接按 F5。\n同组翻页不断表，离组再返回重新计时。\n倒计时浮层仅显示在放映输出的右上角。\n支持一场同时放映；不改变幻灯片内容。\n问题日志：", "SlideTimer 1.1.1 (beta)\n\nConfigure ranges and durations, save the presentation, then press F5.\nTime continues within a group; leaving and re-entering restarts it.\nThe timer overlays the audience slide show only.\nOne simultaneous slide show is supported; no slide content is modified.\nLog folder: ")+Log.DirectoryPath,"SlideTimer");
         }
         private void ShowError(string context,Exception ex) { Log.Write(context,ex); MessageBox.Show(ex.Message,"SlideTimer",MessageBoxButtons.OK,MessageBoxIcon.Warning); }
         private void Tick(object sender,EventArgs args) {
@@ -200,4 +216,5 @@ namespace SlideTimer {
         }
     }
 }
+
 

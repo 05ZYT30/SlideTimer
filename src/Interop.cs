@@ -26,6 +26,7 @@ namespace SlideTimer {
         [DispId(1)] void Configure([MarshalAs(UnmanagedType.IDispatch)] object control);
         [DispId(2)] void StartShow([MarshalAs(UnmanagedType.IDispatch)] object control);
         [DispId(3)] void Clear([MarshalAs(UnmanagedType.IDispatch)] object control);
+        [DispId(5)] [return: MarshalAs(UnmanagedType.IDispatch)] object TimerImage([MarshalAs(UnmanagedType.IDispatch)] object control);
         [DispId(4)] void About([MarshalAs(UnmanagedType.IDispatch)] object control);
     }
     internal static class Native {
@@ -74,3 +75,4 @@ namespace SlideTimer {
         }
     }
 }
+

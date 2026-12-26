@@ -13,7 +13,15 @@ namespace SlideTimer {
         private readonly DataGridView grid;
         private readonly NumericUpDown warning, fontSize;
         private readonly CheckBox dark;
-        private readonly Label counter, preview, status;
+        private readonly Label counter, preview;
+        private readonly Dictionary<int,Font> previewFonts=new Dictionary<int,Font>();
+        protected override void Dispose(bool disposing) {
+            base.Dispose(disposing);
+            if(disposing) {
+                foreach(Font font in previewFonts.Values) font.Dispose();
+                previewFonts.Clear();
+            }
+        }
         private readonly int slideCount;
         internal TimerConfig Result { get; private set; }
         private static readonly Color Ink = Color.FromArgb(29,39,56), Muted = Color.FromArgb(91,102,120), Blue = Color.FromArgb(37,85,208);
@@ -22,24 +30,23 @@ namespace SlideTimer {
             slideCount = slides;
             Text = L("放映计时设置 · SlideTimer","SlideTimer settings");
             Font = new Font("Segoe UI", 10f);
-            StartPosition = FormStartPosition.CenterParent; MinimumSize = new Size(690,600);
-            ClientSize = new Size(790,630); AutoScaleMode = AutoScaleMode.Dpi;
+            StartPosition = FormStartPosition.CenterParent;
+            AutoScaleMode=AutoScaleMode.None;
+            int unit=Math.Max(16,Font.Height);
+            Rectangle work=Screen.FromPoint(Cursor.Position).WorkingArea;
+            MinimumSize=new Size(Math.Min(work.Width,unit*32),Math.Min(work.Height,unit*21));
+            ClientSize=new Size(Math.Min(work.Width-40,unit*41),Math.Min(work.Height-90,unit*30));
+            AutoScroll=true; ShowIcon=false;
             BackColor = Color.FromArgb(245,247,251); ForeColor = Ink;
-            TableLayoutPanel layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 8, Padding = new Padding(24), BackColor = BackColor };
+            TableLayoutPanel layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5, Padding = new Padding(14), MinimumSize=new Size(unit*31,unit*19), BackColor = BackColor };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            layout.RowStyles.Add(new RowStyle(SizeType.Percent,100));
-            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            for(int row=0;row<5;row++)
+                layout.RowStyles.Add(row==2 ? new RowStyle(SizeType.Percent,100) : new RowStyle(SizeType.AutoSize));
             Controls.Add(layout);
-            Label heading = new Label { Text = L("放映计时","Section countdown"), Font = new Font("Segoe UI",19f,FontStyle.Bold), AutoSize=true, Margin=new Padding(0,0,0,3) };
-            layout.Controls.Add(heading,0,0);
-            Label subtitle = new Label { Text = presentationName + "  ·  " + slides + L(" 张幻灯片"," slides"), ForeColor=Muted, AutoSize=true, Margin=new Padding(0,0,0,12), MaximumSize=new Size(665,0) };
-            layout.Controls.Add(subtitle,0,1);
+            Label title=new Label { AutoEllipsis=true, UseMnemonic=false, Dock=DockStyle.Fill,
+                Height=unit+10, Text=slides+L(" 张幻灯片"," slides")+"   ·   "+presentationName,
+                ForeColor=Muted, Margin=new Padding(0,0,0,6) };
+            layout.Controls.Add(title,0,0);
             grid = new DataGridView { Dock=DockStyle.Fill, BackgroundColor=Color.White, BorderStyle=BorderStyle.None,
                 RowHeadersVisible=false, AllowUserToAddRows=false, AllowUserToDeleteRows=false, AllowUserToResizeRows=false,
                 AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill, SelectionMode=DataGridViewSelectionMode.FullRowSelect,
@@ -53,7 +60,8 @@ namespace SlideTimer {
             grid.ColumnHeadersBorderStyle=DataGridViewHeaderBorderStyle.None;
             grid.GridColor=Color.FromArgb(233,237,244);
             grid.ColumnHeadersHeightSizeMode=DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            grid.ColumnHeadersHeight=42; grid.RowTemplate.Height=40;
+            grid.ColumnHeadersHeight=unit+16; grid.RowTemplate.Height=unit+14;
+            grid.MinimumSize=new Size(0,grid.ColumnHeadersHeight+3*grid.RowTemplate.Height+4);
             grid.DefaultCellStyle.SelectionBackColor=Color.FromArgb(225,236,255); grid.DefaultCellStyle.SelectionForeColor=Ink;
             grid.AlternatingRowsDefaultCellStyle.BackColor=Color.FromArgb(249,251,253);
             foreach (string name in new[]{L("起始页","Start slide"),L("结束页","End slide"),L("限时 (分:秒)","Duration (mm:ss)")}) {
@@ -72,28 +80,27 @@ namespace SlideTimer {
                 foreach(int i in ids) grid.Rows.RemoveAt(i); RefreshPreview();
             }));
             counter = new Label { AutoSize=true, ForeColor=Muted, Margin=new Padding(10,9,0,0) }; buttons.Controls.Add(counter);
-            layout.Controls.Add(buttons,0,3);
-            Label hint = new Label { Text=L("单击表格即可修改。输入 3 代表 3 分钟，02:30 代表 2 分 30 秒。同组翻页继续计时。","Edit the cells directly. Enter 3, 03:00 or 00:03:00. Slides in a group share the timer."),
-                AutoSize=true, ForeColor=Muted, Margin=new Padding(0,0,0,10), MaximumSize=new Size(665,0) };
-            layout.Controls.Add(hint,0,4);
+            layout.Controls.Add(buttons,0,1);
             FlowLayoutPanel opts = new FlowLayoutPanel { AutoSize=true, WrapContents=true, Dock=DockStyle.Fill, Margin=new Padding(0,0,0,6) };
             opts.Controls.Add(new Label { Text=L("提前变红 (秒)","Red before expiry (s)"), AutoSize=true, Margin=new Padding(0,8,5,0) });
-            warning=new NumericUpDown { Minimum=0,Maximum=3600,Value=Math.Min(3600,Math.Max(0,config.Warning)), Width=64, Margin=new Padding(0,5,16,0) };
+            warning=new NumericUpDown { Minimum=0,Maximum=3600,Value=Math.Min(3600,Math.Max(0,config.Warning)), Width=unit*4, Margin=new Padding(0,5,16,0) };
             opts.Controls.Add(warning);
             opts.Controls.Add(new Label { Text=L("计时字号","Timer size"), AutoSize=true,Margin=new Padding(0,8,5,0) });
-            fontSize=new NumericUpDown { Minimum=16,Maximum=64,Value=Math.Min(64,Math.Max(16,config.FontSize)),Width=64,Margin=new Padding(0,5,16,0) };
+            fontSize=new NumericUpDown { Minimum=16,Maximum=64,Value=Math.Min(64,Math.Max(16,config.FontSize)),Width=unit*4,Margin=new Padding(0,5,16,0) };
             opts.Controls.Add(fontSize);
             dark=new CheckBox { Text=L("深色底","Dark background"), Checked=config.Dark, AutoSize=true, Margin=new Padding(0,7,0,0) }; opts.Controls.Add(dark);
-            layout.Controls.Add(opts,0,5);
-            TableLayoutPanel sample = new TableLayoutPanel { AutoSize=true, Dock=DockStyle.Fill, ColumnCount=2, RowCount=1, BackColor=Color.FromArgb(255,255,255), Padding=new Padding(16), Margin=new Padding(0,6,0,16) };
-            sample.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100)); sample.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            status=new Label { AutoSize=true,MaximumSize=new Size(450,0),Anchor=AnchorStyles.Left, ForeColor=Muted,Text=L("倒计时预览\n超时后停在红色 00:00，不自动翻页。","Countdown preview\nStops at red 00:00 without advancing slides.") };
-            preview=new Label { AutoSize=false,Width=210,Height=52,TextAlign=ContentAlignment.MiddleCenter,Anchor=AnchorStyles.Right,BackColor=Color.White };
-            sample.Controls.Add(status,0,0); sample.Controls.Add(preview,1,0); layout.Controls.Add(sample,0,6);
-            FlowLayoutPanel footer=new FlowLayoutPanel { AutoSize=true,Dock=DockStyle.Fill,FlowDirection=FlowDirection.RightToLeft,WrapContents=false,Margin=new Padding(0) };
+            layout.Controls.Add(opts,0,3);
+            preview=new Label { Name="TimerPreview", UseCompatibleTextRendering=false, Dock=DockStyle.Fill,
+                TextAlign=ContentAlignment.MiddleLeft, Margin=new Padding(0), AccessibleName=L("倒计时预览","Countdown preview") };
+            var footer=new TableLayoutPanel { AutoSize=true,Dock=DockStyle.Fill,ColumnCount=3,RowCount=1, Margin=new Padding(0),BackColor=Color.White,Padding=new Padding(8) };
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            footer.MinimumSize=new Size(0,unit*3+16);
+            footer.Controls.Add(preview,0,0);
             Button save=MakeButton(L("应用配置","Apply settings"),Save); Primary(save);
             Button cancel=MakeButton(L("取消","Cancel"),delegate { DialogResult=DialogResult.Cancel; Close(); });
-            footer.Controls.Add(save); footer.Controls.Add(cancel); layout.Controls.Add(footer,0,7); AcceptButton=save; CancelButton=cancel;
+            footer.Controls.Add(cancel,1,0); footer.Controls.Add(save,2,0); layout.Controls.Add(footer,0,4); AcceptButton=save; CancelButton=cancel;
             grid.CellValueChanged += delegate { RefreshPreview(); }; grid.SelectionChanged+=delegate { RefreshPreview(); };
             grid.RowsRemoved+=delegate { RefreshPreview(); }; grid.RowsAdded+=delegate { RefreshPreview(); };
             warning.ValueChanged+=delegate { RefreshPreview(); }; fontSize.ValueChanged+=delegate { RefreshPreview(); }; dark.CheckedChanged+=delegate { RefreshPreview(); };
@@ -128,11 +135,11 @@ namespace SlideTimer {
                 MinimizeBox=false, MaximizeBox=false, ShowInTaskbar=false, AutoSize=true, AutoSizeMode=AutoSizeMode.GrowAndShrink }) {
                 var panel=new TableLayoutPanel { ColumnCount=2, AutoSize=true, Padding=new Padding(22), BackColor=BackColor, ForeColor=Ink };
                 dialog.Controls.Add(panel);
-                for(int row=0;row<3;row++) panel.RowStyles.Add(new RowStyle(SizeType.Absolute,44));
-                var start=new NumericUpDown { Minimum=1,Maximum=slideCount,Value=first };
-                var end=new NumericUpDown { Minimum=first,Maximum=slideCount,Value=first };
+                for(int row=0;row<3;row++) panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                var start=new NumericUpDown { Width=Font.Height*7,Minimum=1,Maximum=slideCount,Value=first };
+                var end=new NumericUpDown { Width=Font.Height*7,Minimum=first,Maximum=slideCount,Value=first };
                 start.ValueChanged+=delegate { end.Minimum=start.Value; };
-                var duration=new TextBox { Text="02:30", Width=120 };
+                var duration=new TextBox { Text="02:30", Width=Font.Height*7 };
                 panel.Controls.Add(new Label { Text=L("起始页","Start slide"),AutoSize=true });
                 panel.Controls.Add(start);
                 panel.Controls.Add(new Label { Text=L("结束页","End slide"),AutoSize=true });
@@ -172,14 +179,22 @@ namespace SlideTimer {
             InsertRow(start,start,seconds);
         }
         private void InsertRow(int start,int end,int seconds) {
-            int i=grid.Rows.Add(start,end,TimerConfig.FormatTime(seconds)); grid.ClearSelection(); grid.Rows[i].Selected=true; grid.CurrentCell=grid.Rows[i].Cells[0]; RefreshPreview();
+            int i=grid.Rows.Add(start,end,TimerConfig.FormatTime(seconds)); grid.CurrentCell=grid.Rows[i].Cells[0]; grid.ClearSelection(); grid.Rows[i].Selected=true; RefreshPreview();
         }
         private void RefreshPreview() {
             if (counter==null || preview==null) return;
             int seconds=300;
             if(grid.CurrentRow!=null) { int parsed; if(TimerConfig.TryDuration(Convert.ToString(grid.CurrentRow.Cells[2].Value),out parsed)) seconds=parsed; }
             counter.Text=grid.Rows.Count+L(" 组"," groups");
-            Font old=preview.Font; preview.Font=new Font("Consolas",Math.Min(30,(float)fontSize.Value),FontStyle.Bold); if(old!=null && old.Name=="Consolas") old.Dispose();
+            // WinForms may retain an equal Font when the property is assigned again.
+            // Keep fonts alive until the entire control tree has been disposed.
+            int size=Math.Min(seconds>=3600 ? 18 : 24,(int)fontSize.Value);
+            Font face;
+            if(!previewFonts.TryGetValue(size,out face)) {
+                face=new Font("Consolas",size,FontStyle.Bold);
+                previewFonts.Add(size,face);
+            }
+            if(!Object.ReferenceEquals(preview.Font,face)) preview.Font=face;
             preview.Text=TimerConfig.FormatTime(seconds);
             preview.BackColor=dark.Checked?Color.FromArgb(21,29,43):Color.White;
             preview.ForeColor=seconds<=(int)warning.Value?(dark.Checked?Color.Salmon:Color.Firebrick):(dark.Checked?Color.White:Ink);
@@ -203,5 +218,6 @@ namespace SlideTimer {
         }
     }
 }
+
 
 
