@@ -1,6 +1,6 @@
 # SlideTimer 1.1.0-beta
 
-[下载单文件安装器 SlideTimer-Setup.exe](https://github.com/05ZYT30/SlideTimer/releases/download/v1.1.0-beta/SlideTimer-Setup.exe)  ·  Windows PowerPoint 桌面版
+[前往 Releases 下载 SlideTimer-Setup.exe](https://github.com/05ZYT30/SlideTimer/releases)  ·  Windows PowerPoint 桌面版
 
 保存并关闭 PowerPoint，双击安装器，选「是」安装或更新。重新运行选「否」卸载。无需下载源码。此测试版未签名，请核对来源并遵守设备安全策略。
 

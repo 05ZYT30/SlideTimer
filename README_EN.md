@@ -1,6 +1,6 @@
 # SlideTimer 1.1.0-beta
 
-[Download SlideTimer-Setup.exe](https://github.com/05ZYT30/SlideTimer/releases/download/v1.1.0-beta/SlideTimer-Setup.exe)
+[Download SlideTimer-Setup.exe from Releases](https://github.com/05ZYT30/SlideTimer/releases)
 
 Close PowerPoint and double-click the unsigned installer. Yes installs or updates, No uninstalls. No ZIP required. Build with .\Build.ps1 on Windows. ZIP instructions below are for source installs.
 
