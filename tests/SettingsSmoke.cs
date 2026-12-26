@@ -1,9 +1,36 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Windows.Forms;
 using SlideTimer;
 class Smoke {
  [STAThread] static void Main(){
+  Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+  System.Threading.Thread.CurrentThread.CurrentUICulture=new System.Globalization.CultureInfo("zh-CN");
+  if(new Connect().TimerImage(null)==null) throw new Exception("Missing clock");
+  var config=new TimerConfig();
+  for(int n=1;n<=5;n++) config.Groups.Add(new TimerGroup(n,n,10));
+  using(var f=new SettingsForm(config,44,new string((char)65,120))){
+   f.Shown+=delegate {
+    var panel=f.Controls[0];
+    var grid=panel.Controls.OfType<DataGridView>().Single();
+    var buttons=panel.Controls.OfType<FlowLayoutPanel>().First();
+    var preview=f.Controls.Find("TimerPreview",true).Single();
+    var size=panel.Controls.OfType<FlowLayoutPanel>().Last().Controls.OfType<NumericUpDown>().Last();
+    for(int i=0;i<20;i++){
+     ((Button)buttons.Controls[i%2]).PerformClick();
+     if(i>5) size.Value=16+i;
+     using(var bitmap=new System.Drawing.Bitmap(preview.Width,preview.Height))
+      preview.DrawToBitmap(bitmap,preview.ClientRectangle);
+     if(grid.Rows.Count!=6+i || grid.DisplayedRowCount(false)<3 || !grid.CurrentRow.Displayed)
+      throw new Exception("Grid layout");
+     if(i==0) Console.WriteLine("Grid="+grid.Size+" visible="+grid.DisplayedRowCount(false));
+    }
+    ((Button)f.AcceptButton).PerformClick();
+   };
+   f.ShowDialog();
+   if(f.Result.Groups.Count!=25) throw new Exception("Row count");
+   Console.WriteLine("PASS: clock, 20 insertions with forced redraw, font changes");
+  }
   using(var f=new SettingsForm(new TimerConfig(),10,"Demo")){
    f.Shown+=delegate {
     var panel=f.Controls[0];
@@ -28,4 +55,5 @@ class Smoke {
   }
  }
 }
+
 
