@@ -11,8 +11,8 @@ using System.Security;
 
 [assembly: AssemblyTitle("SlideTimer")]
 [assembly: AssemblyDescription("PowerPoint section countdown")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.2.1.0")]
+[assembly: AssemblyFileVersion("1.2.1.0")]
 [assembly: ComVisible(false)]
 
 namespace SlideTimer {
@@ -179,7 +179,7 @@ namespace SlideTimer {
             } catch(Exception ex) { ShowError("Clear",ex); }
         }
         public void About(object control) {
-            MessageBox.Show(L("SlideTimer 1.2.0\n\n配置页码范围和限时，保存 PPT 后直接按 F5。\n同组翻页不断表，离组再返回重新计时。\n倒计时浮层仅显示在放映输出的右上角。\n支持一场同时放映；不改变幻灯片内容。\n问题日志：", "SlideTimer 1.2.0\n\nConfigure ranges and durations, save the presentation, then press F5.\nTime continues within a group; leaving and re-entering restarts it.\nThe timer overlays the audience slide show only.\nOne simultaneous slide show is supported; no slide content is modified.\nLog folder: ")+Log.DirectoryPath,"SlideTimer");
+            MessageBox.Show(L("SlideTimer 1.2.1\n\n配置页码范围和限时，保存 PPT 后直接按 F5。\n同组翻页不断表，离组再返回重新计时。\n倒计时浮层仅显示在放映输出的右上角。\n支持一场同时放映；不改变幻灯片内容。\n问题日志：", "SlideTimer 1.2.1\n\nConfigure ranges and durations, save the presentation, then press F5.\nTime continues within a group; leaving and re-entering restarts it.\nThe timer overlays the audience slide show only.\nOne simultaneous slide show is supported; no slide content is modified.\nLog folder: ")+Log.DirectoryPath,"SlideTimer");
         }
         private void ShowError(string context,Exception ex) { Log.Write(context,ex); MessageBox.Show(ex.Message,"SlideTimer",MessageBoxButtons.OK,MessageBoxIcon.Warning); }
         private void Tick(object sender,EventArgs args) {

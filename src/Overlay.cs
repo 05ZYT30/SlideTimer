@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
@@ -10,7 +10,8 @@ namespace SlideTimer {
         private int pixels=32;
         private Rectangle lastBounds;
         internal Overlay() {
-            FormBorderStyle=FormBorderStyle.None; ShowInTaskbar=false; TopMost=true;
+            // TopMost during handle creation takes keyboard focus. Use SWP_NOACTIVATE below.
+            FormBorderStyle=FormBorderStyle.None; ShowInTaskbar=false;
             StartPosition=FormStartPosition.Manual; DoubleBuffered=true;
             AutoScaleMode=AutoScaleMode.None;
             BackColor=Color.Magenta; TransparencyKey=Color.Magenta;
