@@ -1,10 +1,10 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
 using System.Diagnostics;
 using System.Globalization;
-[assembly: AssemblyVersion("1.1.1.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 [assembly: AssemblyProduct("SlideTimer Setup")]
 class Setup {
     static string T(string zh,string en) { return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="zh"?zh:en; }
@@ -12,7 +12,7 @@ class Setup {
         bool test=args.Length==1 && args[0]=="--check";
         string dir=Path.Combine(Path.GetTempPath(),"SlideTimer-"+Guid.NewGuid().ToString("N"));
         try {
-            var action=test?DialogResult.Yes:MessageBox.Show(T("请先保存并关闭 PowerPoint。\n\n是  ·  安装或更新\n否  ·  卸载\n取消  ·  退出","Save and close PowerPoint first.\n\nYes  ·  Install or update\nNo  ·  Uninstall\nCancel  ·  Exit"),"SlideTimer 1.1.1 Beta",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Information);
+            var action=test?DialogResult.Yes:MessageBox.Show(T("请先保存并关闭 PowerPoint。\n\n是  ·  安装或更新\n否  ·  卸载\n取消  ·  退出","Save and close PowerPoint first.\n\nYes  ·  Install or update\nNo  ·  Uninstall\nCancel  ·  Exit"),"SlideTimer 1.2.0",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Information);
             if(action==DialogResult.Cancel) return 0;
             Directory.CreateDirectory(dir);
             var assembly=Assembly.GetExecutingAssembly();

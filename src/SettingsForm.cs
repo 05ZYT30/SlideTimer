@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -12,6 +12,7 @@ namespace SlideTimer {
     internal sealed class SettingsForm : Form {
         private readonly DataGridView grid;
         private readonly NumericUpDown warning, fontSize;
+        private readonly TextBox beeps;
         private readonly CheckBox dark;
         private readonly Label counter, preview;
         private readonly Dictionary<int,Font> previewFonts=new Dictionary<int,Font>();
@@ -35,12 +36,12 @@ namespace SlideTimer {
             int unit=Math.Max(16,Font.Height);
             Rectangle work=Screen.FromPoint(Cursor.Position).WorkingArea;
             MinimumSize=new Size(Math.Min(work.Width,unit*32),Math.Min(work.Height,unit*21));
-            ClientSize=new Size(Math.Min(work.Width-40,unit*41),Math.Min(work.Height-90,unit*30));
+            ClientSize=new Size(Math.Min(work.Width-40,unit*41),Math.Min(work.Height-90,unit*33));
             AutoScroll=true; ShowIcon=false;
             BackColor = Color.FromArgb(245,247,251); ForeColor = Ink;
-            TableLayoutPanel layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5, Padding = new Padding(14), MinimumSize=new Size(unit*31,unit*19), BackColor = BackColor };
+            TableLayoutPanel layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Padding = new Padding(14), MinimumSize=new Size(unit*31,unit*23), BackColor = BackColor };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-            for(int row=0;row<5;row++)
+            for(int row=0;row<6;row++)
                 layout.RowStyles.Add(row==2 ? new RowStyle(SizeType.Percent,100) : new RowStyle(SizeType.AutoSize));
             Controls.Add(layout);
             Label title=new Label { AutoEllipsis=true, UseMnemonic=false, Dock=DockStyle.Fill,
@@ -89,7 +90,14 @@ namespace SlideTimer {
             fontSize=new NumericUpDown { Minimum=16,Maximum=64,Value=Math.Min(64,Math.Max(16,config.FontSize)),Width=unit*4,Margin=new Padding(0,5,16,0) };
             opts.Controls.Add(fontSize);
             dark=new CheckBox { Text=L("深色底","Dark background"), Checked=config.Dark, AutoSize=true, Margin=new Padding(0,7,0,0) }; opts.Controls.Add(dark);
-            layout.Controls.Add(opts,0,3);
+            var sounds=new FlowLayoutPanel { AutoSize=true, Dock=DockStyle.Fill, Margin=new Padding(0,0,0,4) };
+            sounds.Controls.Add(new Label { Text=L("剩余几秒时提示","Beep at (seconds left)"), AutoSize=true, Margin=new Padding(0,8,5,0) });
+            beeps=new TextBox { Name="BeepSeconds", Width=unit*10, Text=String.Join(", ",config.Beeps), Margin=new Padding(0,5,8,0) };
+            sounds.Controls.Add(beeps);
+            sounds.Controls.Add(new Label { Text=L("如 60, 30, 0，留空静音","e.g. 60, 30, 0 · blank for silent"), ForeColor=Muted, AutoSize=true, Margin=new Padding(0,8,8,0) });
+            sounds.Controls.Add(MakeButton(L("试听","Test sound"),delegate { ReminderTone.Play(); }));
+            layout.Controls.Add(sounds,0,3);
+            layout.Controls.Add(opts,0,4);
             preview=new Label { Name="TimerPreview", UseCompatibleTextRendering=false, Dock=DockStyle.Fill,
                 TextAlign=ContentAlignment.MiddleLeft, Margin=new Padding(0), AccessibleName=L("倒计时预览","Countdown preview") };
             var footer=new TableLayoutPanel { AutoSize=true,Dock=DockStyle.Fill,ColumnCount=3,RowCount=1, Margin=new Padding(0),BackColor=Color.White,Padding=new Padding(8) };
@@ -100,7 +108,7 @@ namespace SlideTimer {
             footer.Controls.Add(preview,0,0);
             Button save=MakeButton(L("应用配置","Apply settings"),Save); Primary(save);
             Button cancel=MakeButton(L("取消","Cancel"),delegate { DialogResult=DialogResult.Cancel; Close(); });
-            footer.Controls.Add(cancel,1,0); footer.Controls.Add(save,2,0); layout.Controls.Add(footer,0,4); AcceptButton=save; CancelButton=cancel;
+            footer.Controls.Add(cancel,1,0); footer.Controls.Add(save,2,0); layout.Controls.Add(footer,0,5); AcceptButton=save; CancelButton=cancel;
             grid.CellValueChanged += delegate { RefreshPreview(); }; grid.SelectionChanged+=delegate { RefreshPreview(); };
             grid.RowsRemoved+=delegate { RefreshPreview(); }; grid.RowsAdded+=delegate { RefreshPreview(); };
             warning.ValueChanged+=delegate { RefreshPreview(); }; fontSize.ValueChanged+=delegate { RefreshPreview(); }; dark.CheckedChanged+=delegate { RefreshPreview(); };
@@ -207,6 +215,8 @@ namespace SlideTimer {
                         throw new ArgumentException(L("第 "+(r.Index+1)+" 行格式有误。","Invalid value in row "+(r.Index+1)+"."));
                     c.Groups.Add(new TimerGroup(a,b,s));
                 }
+                try { c.SetBeeps(beeps.Text); }
+                catch(FormatException) { throw new ArgumentException(L("请输入最多 32 个剩余秒数（0–359999），用逗号分隔。","Enter up to 32 comma-separated seconds left (0–359999).")); }
                 c.Validate(slideCount);
                 return c;
         }

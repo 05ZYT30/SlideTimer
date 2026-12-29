@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -11,8 +11,8 @@ using System.Security;
 
 [assembly: AssemblyTitle("SlideTimer")]
 [assembly: AssemblyDescription("PowerPoint section countdown")]
-[assembly: AssemblyVersion("1.1.1.0")]
-[assembly: AssemblyFileVersion("1.1.1.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 [assembly: ComVisible(false)]
 
 namespace SlideTimer {
@@ -32,13 +32,17 @@ namespace SlideTimer {
         internal static TimerConfig Read(dynamic p) {
             Dictionary<string,string> tags=Tags(p);
             string meta; tags.TryGetValue(Meta,out meta);
-            return TimerConfig.Parse(meta,delegate(int i) { string s; return tags.TryGetValue(Key(i),out s)?s:""; });
+            TimerConfig result=TimerConfig.Parse(meta,delegate(int i) { string s; return tags.TryGetValue(Key(i),out s)?s:""; });
+            string points;
+            if(!String.IsNullOrWhiteSpace(meta) && tags.TryGetValue(Prefix+"BEEPS",out points)) result.SetBeeps(points);
+            return result;
         }
         internal static void Write(dynamic p,TimerConfig c) {
             Dictionary<string,string> old=Tags(p);
             Dictionary<string,string> next=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
             for(int i=0;i<c.Groups.Count;i++) next[Key(i)]=TimerConfig.GroupValue(c.Groups[i]);
             next[Meta]=c.Metadata();
+            if(c.Beeps.Count>0) next[Prefix+"BEEPS"]=String.Join(",",c.Beeps);
             dynamic tags=p.Tags;
             try {
                 foreach(var pair in old) if(!next.ContainsKey(pair.Key)) tags.Delete(pair.Key);
@@ -175,7 +179,7 @@ namespace SlideTimer {
             } catch(Exception ex) { ShowError("Clear",ex); }
         }
         public void About(object control) {
-            MessageBox.Show(L("SlideTimer 1.1.1 (测试版)\n\n配置页码范围和限时，保存 PPT 后直接按 F5。\n同组翻页不断表，离组再返回重新计时。\n倒计时浮层仅显示在放映输出的右上角。\n支持一场同时放映；不改变幻灯片内容。\n问题日志：", "SlideTimer 1.1.1 (beta)\n\nConfigure ranges and durations, save the presentation, then press F5.\nTime continues within a group; leaving and re-entering restarts it.\nThe timer overlays the audience slide show only.\nOne simultaneous slide show is supported; no slide content is modified.\nLog folder: ")+Log.DirectoryPath,"SlideTimer");
+            MessageBox.Show(L("SlideTimer 1.2.0\n\n配置页码范围和限时，保存 PPT 后直接按 F5。\n同组翻页不断表，离组再返回重新计时。\n倒计时浮层仅显示在放映输出的右上角。\n支持一场同时放映；不改变幻灯片内容。\n问题日志：", "SlideTimer 1.2.0\n\nConfigure ranges and durations, save the presentation, then press F5.\nTime continues within a group; leaving and re-entering restarts it.\nThe timer overlays the audience slide show only.\nOne simultaneous slide show is supported; no slide content is modified.\nLog folder: ")+Log.DirectoryPath,"SlideTimer");
         }
         private void ShowError(string context,Exception ex) { Log.Write(context,ex); MessageBox.Show(ex.Message,"SlideTimer",MessageBoxButtons.OK,MessageBoxIcon.Warning); }
         private void Tick(object sender,EventArgs args) {
@@ -201,6 +205,10 @@ namespace SlideTimer {
                 dynamic view=show.View;
                 int page=(int)view.Slide.SlideIndex;
                 int left=countdown.Update(config,page,clock.Elapsed.TotalSeconds);
+                if(countdown.BeepDue) {
+                    try { ReminderTone.Play(); }
+                    catch(Exception ex) { Log.Write("Beep",ex); }
+                }
                 int state=(int)view.State;
                 // Keep time flowing even if black/white screen is used or user switches apps.
                 if(left<0||state==3||state==4||state==5||!Native.IsOfficeForeground()||handle==IntPtr.Zero) { Hide(); return; }

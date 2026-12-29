@@ -25,6 +25,7 @@ For a talk with two timed sections, choose **+ Custom** and add each group below
 
 Choose **Apply settings**, press **Ctrl+S** to save, then press **F5** to start the show. Slides 3–5 share five minutes. The timer disappears on slide 6 and starts a fresh three-minute countdown on slide 7.
 
+- **Beeps** — Enter up to 32 remaining times in seconds, e.g. `60, 30, 0`. All groups share the list. Duplicates merge and times longer than the group are ignored. Leave blank for silence. Test sound previews the short 1 kHz tone.
 - **Time warnings** — The timer turns red and stops at 00:00 without advancing the slide. Set **Red before expiry (s)** to 30 for an earlier warning.
 - **Revisiting a section** — Leaving a group and returning to it restarts its countdown.
 - **Appearance** — Adjust the font size and background. The timer appears only during the slide show and stays out of exported PDFs and images.

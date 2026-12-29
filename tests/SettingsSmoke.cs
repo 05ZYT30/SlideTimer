@@ -12,6 +12,7 @@ class Smoke {
   using(var f=new SettingsForm(config,44,new string((char)65,120))){
    f.Shown+=delegate {
     var panel=f.Controls[0];
+    f.Controls.Find("BeepSeconds",true).Single().Text="60，30,0";
     var grid=panel.Controls.OfType<DataGridView>().Single();
     var buttons=panel.Controls.OfType<FlowLayoutPanel>().First();
     var preview=f.Controls.Find("TimerPreview",true).Single();
@@ -28,6 +29,7 @@ class Smoke {
     ((Button)f.AcceptButton).PerformClick();
    };
    f.ShowDialog();
+   if(String.Join(",",f.Result.Beeps)!="60,30,0") throw new Exception("Beeps");
    if(f.Result.Groups.Count!=25) throw new Exception("Row count");
    Console.WriteLine("PASS: clock, 20 insertions with forced redraw, font changes");
   }

@@ -9,6 +9,19 @@ namespace SlideTimer {
     }
     internal sealed class TimerConfig {
         public List<TimerGroup> Groups = new List<TimerGroup>();
+        public readonly List<int> Beeps = new List<int>();
+        public void SetBeeps(string input) {
+            var values = new List<int>();
+            foreach (string token in input.Split(new[]{',','，','、',' ',';','；'}, StringSplitOptions.RemoveEmptyEntries)) {
+                int value;
+                if (!Int32.TryParse(token, NumberStyles.None, CultureInfo.InvariantCulture, out value) || value > 359999)
+                    throw new FormatException();
+                if (!values.Contains(value)) values.Add(value);
+                if (values.Count > 32) throw new FormatException();
+            }
+            values.Sort(); values.Reverse();
+            Beeps.Clear(); Beeps.AddRange(values);
+        }
         public int Warning = 0; // red only on expiry by default
         public int FontSize = 24;
         public bool Dark = false;
@@ -61,13 +74,24 @@ namespace SlideTimer {
     internal sealed class Countdown {
         private int group = -1;
         private double entered;
-        public void Reset() { group = -1; entered = 0; }
+        private int previous;
+        public bool BeepDue { get; private set; }
+        public void Reset() { group = -1; entered = 0; BeepDue = false; }
         // Clock is monotonic elapsed seconds; entering a new group restarts it.
         public int Update(TimerConfig config, int slide, double now) {
             int next = config.GroupIndex(slide);
-            if (next != group) { group = next; entered = now; }
+            BeepDue = false;
+            if (next != group) {
+                group = next; entered = now;
+                if (group >= 0) previous = config.Groups[group].Seconds + 1;
+            }
             if (group < 0) return -1;
-            return Math.Max(0, config.Groups[group].Seconds - (int)Math.Floor(Math.Max(0, now - entered)));
+            int left = Math.Max(0, config.Groups[group].Seconds - (int)Math.Floor(Math.Max(0, now - entered)));
+            // Coalesce missed thresholds into one sound after a delayed UI tick.
+            foreach (int point in config.Beeps)
+                if (left <= point && point < previous) { BeepDue = true; break; }
+            previous = left;
+            return left;
         }
     }
 }

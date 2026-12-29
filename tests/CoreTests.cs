@@ -36,6 +36,17 @@ internal static class CoreTests {
             TimerConfig clone=TimerConfig.Parse(c.Metadata(),delegate(int i){return TimerConfig.GroupValue(c.Groups[i]);}); clone.Validate(10);
             Eq(clone.Groups.Count,3,"round-trip"); Eq(clone.Groups[0].Seconds,300,"round-trip time");
             Eq(clone.Warning,0,"red at expiry by default");
+            Eq(clone.Beeps.Count,0,"silent default");
+            clone.SetBeeps("301，300, 30,30,0");
+            Eq(String.Join(",",clone.Beeps),"301,300,30,0","normalize");
+            t.Reset(); t.Update(clone,3,0); Eq(t.BeepDue,true,"start");
+            t.Update(clone,4,0.2); Eq(t.BeepDue,false,"same second");
+            t.Update(clone,4,271); Eq(t.BeepDue,true,"cross threshold");
+            t.Update(clone,5,300); Eq(t.BeepDue,true,"expiry beep");
+            t.Update(clone,5,301); Eq(t.BeepDue,false,"no repeat");
+            t.Update(clone,7,302); Eq(t.BeepDue,false,"ignore longer points");
+            t.Update(clone,3,303); Eq(t.BeepDue,true,"rearm");
+            try { clone.SetBeeps("-1"); throw new Exception("negative beep"); } catch(FormatException) {}
             TimerConfig bad=new TimerConfig(); bad.Groups.Add(new TimerGroup(1,3,180)); bad.Groups.Add(new TimerGroup(3,4,300)); Reject(bad,10,"overlap");
             bad.Groups.RemoveAt(1); bad.Groups.Add(new TimerGroup(9,11,180)); Reject(bad,10,"slide bounds");
             Console.WriteLine("PASS: "+n+" timer-core checks."); return 0;
